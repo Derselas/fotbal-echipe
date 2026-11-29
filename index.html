@@ -1352,33 +1352,72 @@
     [data-theme="light"] .modal-backdrop {
       background: rgba(15, 23, 42, 0.45);
     }
+
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 4px;
+      border-radius: 11px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+    }
+
+    .auth-tab-btn {
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      transition: all 0.15s ease;
+    }
+
+    .auth-tab-btn.active {
+      background: var(--emerald);
+      color: #ffffff;
+      box-shadow: 0 3px 10px rgba(16, 185, 129, 0.25);
+    }
+
+    .auth-hint {
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      margin-top: 4px;
+      word-break: break-all;
+    }
   </style>
 </head>
 <body>
 
-  <!-- ECRAN LOGIN -->
+  <!-- ECRAN LOGIN / CREARE GRUP -->
   <div id="loginScreen" class="login-screen">
     <div class="login-card">
       <button type="button" class="btn-theme login-theme-corner" data-theme-toggle onclick="toggleTheme()" title="Schimbă tema Light / Dark">☀️ Light</button>
       <div class="login-brand">
         <div class="brand-icon">⚽</div>
         <div>
-          <div class="brand-title" style="font-size:1.25rem;">Miuta in Ardeal</div>
-          <div class="brand-sub" style="margin-top:3px;">Autentifică-te pentru a accesa aplicația</div>
+          <div id="loginBrandTitle" class="brand-title" style="font-size:1.25rem;">Miuta in Ardeal</div>
+          <div class="brand-sub" style="margin-top:3px;">Intră în grupul tău sau creează unul nou</div>
         </div>
       </div>
 
+      <div class="auth-tabs" role="tablist">
+        <button type="button" id="authTabJoin" class="auth-tab-btn active" onclick="switchAuthMode('join')">🔐 Intră în grup</button>
+        <button type="button" id="authTabCreate" class="auth-tab-btn" onclick="switchAuthMode('create')">✨ Creează grup</button>
+      </div>
+
+      <!-- FORMULAR 1: INTRĂ ÎN GRUP -->
       <form id="loginForm" class="stack-sm" onsubmit="handleLogin(event)">
         <div class="login-field">
-          <label for="loginUser">Utilizator</label>
-          <input type="text" id="loginUser" class="input-text" required autocomplete="username" placeholder="ex: admin" />
+          <label for="loginGroup">Cod grup</label>
+          <input type="text" id="loginGroup" class="input-text" required autocomplete="username" placeholder="ex: miuta-in-ardeal" />
+          <div class="auth-hint">Pentru grupul principal: <strong>miuta-in-ardeal</strong> (sau <strong>admin</strong>)</div>
         </div>
 
         <div class="login-field">
-          <label for="loginPass">Parolă</label>
+          <label for="loginPass">Parolă grup</label>
           <div class="login-pass-wrap">
-            <input type="password" id="loginPass" class="input-text" required autocomplete="current-password" placeholder="Introdu parola" />
-            <button type="button" id="togglePassBtn" class="login-eye-btn" onclick="toggleLoginPassword()" title="Arată / ascunde parola">👁️</button>
+            <input type="password" id="loginPass" class="input-text" required autocomplete="current-password" placeholder="Introdu parola grupului" />
+            <button type="button" id="togglePassBtn" class="login-eye-btn" onclick="togglePasswordField('loginPass', 'togglePassBtn')" title="Arată / ascunde parola">👁️</button>
           </div>
         </div>
 
@@ -1387,9 +1426,40 @@
           <span>Ține-mă autentificat pe acest dispozitiv</span>
         </label>
 
-        <div id="loginError" class="login-error hidden">Utilizator sau parolă incorectă.</div>
+        <div id="loginError" class="login-error hidden">Cod grup sau parolă incorectă.</div>
 
-        <button type="submit" class="btn btn-primary" style="width:100%; padding:12px;">🔐 Intră în aplicație</button>
+        <button type="submit" id="btnLoginSubmit" class="btn btn-primary" style="width:100%; padding:12px;">🔐 Intră în grup</button>
+      </form>
+
+      <!-- FORMULAR 2: CREEAZĂ GRUP NOU -->
+      <form id="createGroupForm" class="stack-sm hidden" onsubmit="handleCreateGroup(event)">
+        <div class="login-field">
+          <label for="createGroupName">Nume grup</label>
+          <input type="text" id="createGroupName" class="input-text" required maxlength="40" placeholder="ex: Fotbal Joi Cluj" oninput="onCreateNameInput()" />
+        </div>
+
+        <div class="login-field">
+          <label for="createGroupCode">Cod grup (pentru link)</label>
+          <input type="text" id="createGroupCode" class="input-text" required maxlength="32" placeholder="ex: fotbal-joi-cluj" oninput="onCreateCodeInput()" />
+          <div id="createLinkPreview" class="auth-hint">Link invitație: <strong>?grup=fotbal-joi-cluj</strong></div>
+        </div>
+
+        <div class="login-field">
+          <label for="createGroupPass">Parolă grup (minim 4 caractere)</label>
+          <div class="login-pass-wrap">
+            <input type="password" id="createGroupPass" class="input-text" required minlength="4" autocomplete="new-password" placeholder="Alege o parolă pentru prieteni" />
+            <button type="button" id="toggleCreatePassBtn" class="login-eye-btn" onclick="togglePasswordField('createGroupPass', 'toggleCreatePassBtn')" title="Arată / ascunde parola">👁️</button>
+          </div>
+        </div>
+
+        <label class="login-remember">
+          <input type="checkbox" id="createWithDemo" />
+          <span>Include 24 jucători exemplu (pentru test)</span>
+        </label>
+
+        <div id="createError" class="login-error hidden"></div>
+
+        <button type="submit" id="btnCreateSubmit" class="btn btn-primary" style="width:100%; padding:12px;">✨ Creează grupul</button>
       </form>
     </div>
   </div>
@@ -1404,15 +1474,16 @@
         <div class="brand">
           <div class="brand-icon">⚽</div>
           <div>
-            <div class="brand-title">Miuta in Ardeal</div>
+            <div id="appBrandTitle" class="brand-title">Miuta in Ardeal</div>
             <div class="brand-sub">Echilibrare echipe pe posturi &amp; tactici (5v5 – 12v12)</div>
           </div>
         </div>
         <div class="header-right">
           <div id="syncBadge" class="sync-badge offline" title="Status sincronizare baza de date">🟡 Local (Offline)</div>
-          <div id="headerStats" class="header-pill">Lot: 24 jucători</div>
+          <div id="headerStats" class="header-pill">Lot: 0 jucători</div>
+          <button type="button" class="btn-theme" onclick="copyGroupLink()" title="Copiază link-ul direct al grupului">🔗 Link grup</button>
           <button type="button" class="btn-theme" data-theme-toggle onclick="toggleTheme()" title="Schimbă tema Light / Dark">☀️ Light</button>
-          <button type="button" class="btn-logout" onclick="handleLogout()" title="Ieșire din cont">🚪 Ieșire</button>
+          <button type="button" class="btn-logout" onclick="handleLogout()" title="Schimbă grupul / Ieșire">🚪 Ieșire</button>
         </div>
       </div>
 
@@ -1820,10 +1891,10 @@
   <!-- ===================================================================== -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getFirestore, doc, onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { getFirestore, doc, getDoc, onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     // =====================================================================
-    // 1. CONFIGURAȚIE FIREBASE & SAFE LOCALSTORAGE
+    // 1. CONFIGURAȚIE FIREBASE, MULTI-GRUP & SAFE LOCALSTORAGE
     // =====================================================================
     const firebaseConfig = {
       apiKey: "AIzaSyCtN_iuVZhBeujLfown3YgqI9Rnv0pjpD8",
@@ -1835,20 +1906,45 @@
       measurementId: "G-CYJ7ZK984R"
     };
 
-    const STORAGE_KEY = 'fotbal_manager_cloud_v1';
+    const STORAGE_KEY_BASE = 'fotbal_manager_cloud_v1';
     const FIRESTORE_COLLECTION = 'fotbal_app';
-    const FIRESTORE_DOC_ID = 'main_state';
+    const DEFAULT_GROUP_DOC_ID = 'main_state';
+    const DEFAULT_GROUP_CODE = 'miuta-in-ardeal';
+    const DEFAULT_GROUP_NAME = 'Miuta in Ardeal';
+    const DEFAULT_GROUP_ALIASES = new Set(['miuta-in-ardeal', 'admin', 'main_state']);
 
+    const activeGroup = {
+      docId: DEFAULT_GROUP_DOC_ID,
+      code: DEFAULT_GROUP_CODE,
+      name: DEFAULT_GROUP_NAME,
+      passHash: null,
+    };
+
+    let firebaseApp = null;
     let memoryFallback = null;
     let db = null;
     let mainDocRef = null;
+    let unsubscribeSnapshot = null;
     let isCloudConnected = false;
     let cloudSaveTimer = null;
+
+    function ensureFirebaseDb() {
+      if (db) return db;
+      firebaseApp = initializeApp(firebaseConfig);
+      db = getFirestore(firebaseApp);
+      return db;
+    }
+
+    function getGroupStorageKey() {
+      return activeGroup.docId === DEFAULT_GROUP_DOC_ID
+        ? STORAGE_KEY_BASE
+        : STORAGE_KEY_BASE + '_' + activeGroup.code;
+    }
 
     function safeLoadLocal() {
       try {
         if (typeof window !== 'undefined' && window.localStorage) {
-          const raw = window.localStorage.getItem(STORAGE_KEY);
+          const raw = window.localStorage.getItem(getGroupStorageKey());
           if (raw) return JSON.parse(raw);
         }
       } catch (e) {
@@ -1861,7 +1957,7 @@
       memoryFallback = payload;
       try {
         if (typeof window !== 'undefined' && window.localStorage) {
-          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+          window.localStorage.setItem(getGroupStorageKey(), JSON.stringify(payload));
         }
       } catch (e) {
         // Păstrat în memorie pe durata sesiunii
@@ -2011,7 +2107,9 @@
 
     // Construiește payload-ul exact pentru Firestore & localStorage
     function buildSerializableState() {
-      return {
+      const payload = {
+        groupName: activeGroup.name || DEFAULT_GROUP_NAME,
+        groupCode: activeGroup.code || DEFAULT_GROUP_CODE,
         players: state.players,
         presentIds: Array.from(state.presentIds),
         fixedGkIds: Array.from(state.fixedGkIds),
@@ -2024,13 +2122,25 @@
         lastMatch: state.lastMatch ? cloneObj(state.lastMatch) : null,
         updatedAt: Date.now(),
       };
+      if (activeGroup.passHash) {
+        payload.passHash = activeGroup.passHash;
+      }
+      return payload;
     }
 
     // Aplică starea primită din Firestore sau localStorage
     function applySerializedState(data) {
       if (!data || typeof data !== 'object') return false;
 
-      if (Array.isArray(data.players) && data.players.length > 0) {
+      if (typeof data.groupName === 'string' && data.groupName.trim()) {
+        activeGroup.name = data.groupName.trim();
+        updateGroupHeaderUI();
+      }
+      if (typeof data.passHash === 'string' && data.passHash) {
+        activeGroup.passHash = data.passHash;
+      }
+
+      if (Array.isArray(data.players)) {
         state.players = data.players.map((p, i) => ({
           id: String(p.id || ('p-' + i)),
           name: String(p.name || ('Jucător ' + (i + 1))),
@@ -2169,13 +2279,26 @@
     // =====================================================================
     // 5. CONECTARE REAL-TIME LA CLOUD FIRESTORE
     // =====================================================================
-    function initFirebaseSync() {
-      try {
-        const app = initializeApp(firebaseConfig);
-        db = getFirestore(app);
-        mainDocRef = doc(db, FIRESTORE_COLLECTION, FIRESTORE_DOC_ID);
+    function stopFirebaseSync() {
+      if (cloudSaveTimer) {
+        clearTimeout(cloudSaveTimer);
+        cloudSaveTimer = null;
+      }
+      if (typeof unsubscribeSnapshot === 'function') {
+        try { unsubscribeSnapshot(); } catch (e) {}
+        unsubscribeSnapshot = null;
+      }
+      mainDocRef = null;
+      setSyncStatus(false);
+    }
 
-        onSnapshot(
+    function initFirebaseSync() {
+      stopFirebaseSync();
+      try {
+        const firestore = ensureFirebaseDb();
+        mainDocRef = doc(firestore, FIRESTORE_COLLECTION, activeGroup.docId);
+
+        unsubscribeSnapshot = onSnapshot(
           mainDocRef,
           (snap) => {
             setSyncStatus(true);
@@ -2184,8 +2307,8 @@
               applySerializedState(cloudData);
               safeSaveLocal(buildSerializableState());
               renderActiveTab();
-            } else {
-              // Documentul nu există încă în Firestore -> inițializăm cu lotul demo (24 jucători)
+            } else if (activeGroup.docId === DEFAULT_GROUP_DOC_ID) {
+              // Doar dacă documentul principal nu există deloc încă în Firestore
               const initialPayload = buildSerializableState();
               setDoc(mainDocRef, initialPayload).catch(() => setSyncStatus(false));
             }
@@ -3180,13 +3303,14 @@
     }
 
     // =====================================================================
-    // 12. AUTENTIFICARE SIMPLĂ (SHA-256)
+    // 12. AUTENTIFICARE MULTI-GRUP (INTRĂ ÎN GRUP / CREEAZĂ GRUP NOU)
     // =====================================================================
-    // Hash SHA-256 pentru "utilizator:parola" (utilizator în litere mici).
-    // Implicit: admin / fotbal2026
-    const AUTH_STORAGE_KEY = 'fotbal_manager_auth_v1';
-    const AUTH_EXPECTED_HASH = 'aa8ffe70549fd24b419efe6d46d6833efc55ef090632427c80183040e2f257cb';
-    let appInitialized = false;
+    const AUTH_LEGACY_KEY = 'fotbal_manager_auth_v1';
+    const AUTH_LEGACY_HASH = 'aa8ffe70549fd24b419efe6d46d6833efc55ef090632427c80183040e2f257cb';
+    const AUTH_SESSION_KEY = 'fotbal_manager_session_v2';
+    // SHA-256 pentru parola implicită a grupului principal ("fotbal2026")
+    const DEFAULT_GROUP_PASS_HASH = '232b0e016145c173a9338aaa1371e819da09a3a7437fbaffba52650849cf2cae';
+    let createCodeTouched = false;
 
     function sha256Fallback(str) {
       const K = [
@@ -3244,101 +3368,426 @@
       return sha256Fallback(str);
     }
 
-    function isAuthenticated() {
+    function slugifyGroupCode(raw) {
+      return String(raw || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]+/g, '-')
+        .replace(/-+/g, '-')
+        .replace(/^[-_]+|[-_]+$/g, '')
+        .slice(0, 32);
+    }
+
+    function resolveGroupTarget(rawCode) {
+      const slug = slugifyGroupCode(rawCode);
+      if (!slug) return null;
+      if (DEFAULT_GROUP_ALIASES.has(slug)) {
+        return { isDefault: true, code: DEFAULT_GROUP_CODE, docId: DEFAULT_GROUP_DOC_ID };
+      }
+      return { isDefault: false, code: slug, docId: 'group_' + slug };
+    }
+
+    function getUrlGroupParam() {
       try {
-        return (
-          window.localStorage.getItem(AUTH_STORAGE_KEY) === AUTH_EXPECTED_HASH ||
-          window.sessionStorage.getItem(AUTH_STORAGE_KEY) === AUTH_EXPECTED_HASH
-        );
+        const params = new URLSearchParams(window.location.search);
+        return slugifyGroupCode(params.get('grup') || '');
       } catch (e) {
-        return false;
+        return '';
       }
     }
 
-    function showAppShell() {
-      document.getElementById('loginScreen').classList.add('hidden');
-      document.getElementById('appShell').classList.remove('hidden');
-      if (!appInitialized) {
-        appInitialized = true;
-        initApp();
-      }
+    function updateUrlGroupParam(code) {
+      try {
+        if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+          const url = new URL(window.location.href);
+          if (code) url.searchParams.set('grup', code);
+          else url.searchParams.delete('grup');
+          window.history.replaceState(null, '', url.toString());
+        }
+      } catch (e) {}
     }
 
-    function showLoginScreen() {
-      document.getElementById('appShell').classList.add('hidden');
-      document.getElementById('loginScreen').classList.remove('hidden');
+    function updateGroupHeaderUI() {
+      const titleEl = document.getElementById('appBrandTitle');
+      const name = activeGroup.name || DEFAULT_GROUP_NAME;
+      if (titleEl) titleEl.textContent = name;
+      document.title = name + ' — Echilibrare Echipe (Cloud)';
+    }
+
+    function saveSession(sessionObj, remember) {
+      try {
+        const raw = JSON.stringify(sessionObj);
+        if (remember) {
+          window.localStorage.setItem(AUTH_SESSION_KEY, raw);
+          window.sessionStorage.removeItem(AUTH_SESSION_KEY);
+        } else {
+          window.sessionStorage.setItem(AUTH_SESSION_KEY, raw);
+          window.localStorage.removeItem(AUTH_SESSION_KEY);
+        }
+        window.localStorage.removeItem(AUTH_LEGACY_KEY);
+        window.sessionStorage.removeItem(AUTH_LEGACY_KEY);
+      } catch (e) {}
+    }
+
+    function loadSavedSession() {
+      try {
+        const raw = window.localStorage.getItem(AUTH_SESSION_KEY) || window.sessionStorage.getItem(AUTH_SESSION_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.docId && parsed.code) return parsed;
+        }
+        // Migrare automată din sesiunea veche (v1) către grupul principal fără delogare
+        const legacy = window.localStorage.getItem(AUTH_LEGACY_KEY) || window.sessionStorage.getItem(AUTH_LEGACY_KEY);
+        if (legacy === AUTH_LEGACY_HASH) {
+          const migrated = {
+            docId: DEFAULT_GROUP_DOC_ID,
+            code: DEFAULT_GROUP_CODE,
+            name: DEFAULT_GROUP_NAME,
+            passHash: DEFAULT_GROUP_PASS_HASH,
+          };
+          saveSession(migrated, Boolean(window.localStorage.getItem(AUTH_LEGACY_KEY)));
+          return migrated;
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function clearSavedSession() {
+      try {
+        window.localStorage.removeItem(AUTH_SESSION_KEY);
+        window.sessionStorage.removeItem(AUTH_SESSION_KEY);
+        window.localStorage.removeItem(AUTH_LEGACY_KEY);
+        window.sessionStorage.removeItem(AUTH_LEGACY_KEY);
+      } catch (e) {}
+    }
+
+    function switchAuthMode(mode) {
+      const isCreate = mode === 'create';
+      document.getElementById('authTabJoin').classList.toggle('active', !isCreate);
+      document.getElementById('authTabCreate').classList.toggle('active', isCreate);
+      document.getElementById('loginForm').classList.toggle('hidden', isCreate);
+      document.getElementById('createGroupForm').classList.toggle('hidden', !isCreate);
       document.getElementById('loginError').classList.add('hidden');
-      document.getElementById('loginPass').value = '';
-      setTimeout(() => document.getElementById('loginUser').focus(), 40);
+      document.getElementById('createError').classList.add('hidden');
+      if (isCreate) {
+        createCodeTouched = false;
+        setTimeout(() => document.getElementById('createGroupName').focus(), 40);
+      } else {
+        setTimeout(() => document.getElementById('loginGroup').focus(), 40);
+      }
     }
 
-    function toggleLoginPassword() {
-      const inp = document.getElementById('loginPass');
-      const btn = document.getElementById('togglePassBtn');
+    function onCreateNameInput() {
+      if (createCodeTouched) return;
+      const slug = slugifyGroupCode(document.getElementById('createGroupName').value);
+      document.getElementById('createGroupCode').value = slug;
+      updateCreateLinkPreview(slug);
+    }
+
+    function onCreateCodeInput() {
+      createCodeTouched = true;
+      const slug = slugifyGroupCode(document.getElementById('createGroupCode').value);
+      updateCreateLinkPreview(slug);
+    }
+
+    function updateCreateLinkPreview(slug) {
+      const el = document.getElementById('createLinkPreview');
+      if (!el) return;
+      el.innerHTML = 'Link invitație: <strong>?grup=' + esc(slug || 'codul-tau') + '</strong>';
+    }
+
+    function togglePasswordField(inputId, btnId) {
+      const inp = document.getElementById(inputId);
+      const btn = document.getElementById(btnId);
+      if (!inp || !btn) return;
       const isHidden = inp.type === 'password';
       inp.type = isHidden ? 'text' : 'password';
       btn.textContent = isHidden ? '🙈' : '👁️';
     }
 
+    function enterGroup(groupInfo, initialCloudData) {
+      activeGroup.docId = groupInfo.docId;
+      activeGroup.code = groupInfo.code;
+      activeGroup.name = groupInfo.name || DEFAULT_GROUP_NAME;
+      activeGroup.passHash = groupInfo.passHash || null;
+
+      updateGroupHeaderUI();
+      updateUrlGroupParam(activeGroup.code);
+
+      document.getElementById('loginScreen').classList.add('hidden');
+      document.getElementById('appShell').classList.remove('hidden');
+
+      initApp(initialCloudData);
+    }
+
+    function showLoginScreen(prefillCode) {
+      stopFirebaseSync();
+      document.getElementById('appShell').classList.add('hidden');
+      document.getElementById('loginScreen').classList.remove('hidden');
+      switchAuthMode('join');
+      document.getElementById('loginPass').value = '';
+
+      const code = prefillCode || getUrlGroupParam() || '';
+      const groupInput = document.getElementById('loginGroup');
+      groupInput.value = code;
+      setTimeout(() => {
+        if (code) document.getElementById('loginPass').focus();
+        else groupInput.focus();
+      }, 40);
+    }
+
     async function handleLogin(e) {
       e.preventDefault();
-      const user = (document.getElementById('loginUser').value || '').trim().toLowerCase();
+      const rawCode = document.getElementById('loginGroup').value || '';
       const pass = document.getElementById('loginPass').value || '';
       const remember = document.getElementById('loginRemember').checked;
       const errEl = document.getElementById('loginError');
+      const btn = document.getElementById('btnLoginSubmit');
 
-      const hash = await sha256Hex(user + ':' + pass);
-      if (hash === AUTH_EXPECTED_HASH) {
-        errEl.classList.add('hidden');
-        try {
-          if (remember) {
-            window.localStorage.setItem(AUTH_STORAGE_KEY, hash);
-            window.sessionStorage.removeItem(AUTH_STORAGE_KEY);
-          } else {
-            window.sessionStorage.setItem(AUTH_STORAGE_KEY, hash);
-            window.localStorage.removeItem(AUTH_STORAGE_KEY);
-          }
-        } catch (err) {}
-        showAppShell();
-        showToast('Bine ai venit!');
-      } else {
+      const target = resolveGroupTarget(rawCode);
+      if (!target) {
+        errEl.textContent = 'Introdu un cod de grup valid.';
         errEl.classList.remove('hidden');
-        document.getElementById('loginPass').select();
+        return;
+      }
+
+      errEl.classList.add('hidden');
+      btn.disabled = true;
+      btn.textContent = 'Se verifică...';
+
+      try {
+        const passHash = await sha256Hex(pass);
+        let cloudData = null;
+        let docExists = false;
+
+        try {
+          const firestore = ensureFirebaseDb();
+          const snap = await getDoc(doc(firestore, FIRESTORE_COLLECTION, target.docId));
+          if (snap.exists()) {
+            docExists = true;
+            cloudData = snap.data();
+          }
+        } catch (netErr) {
+          // Dacă e offline, permitem accesul în grupul principal cu parola implicită
+          if (!target.isDefault) {
+            throw new Error('Nu s-a putut contacta serverul. Verifică conexiunea la internet.');
+          }
+        }
+
+        if (target.isDefault) {
+          const expectedHash = (cloudData && cloudData.passHash) ? cloudData.passHash : DEFAULT_GROUP_PASS_HASH;
+          if (passHash !== expectedHash) {
+            errEl.textContent = 'Parolă incorectă.';
+            errEl.classList.remove('hidden');
+            document.getElementById('loginPass').select();
+            return;
+          }
+          const groupInfo = {
+            docId: target.docId,
+            code: target.code,
+            name: (cloudData && cloudData.groupName) ? cloudData.groupName : DEFAULT_GROUP_NAME,
+            passHash: expectedHash,
+          };
+          saveSession(groupInfo, remember);
+          enterGroup(groupInfo, cloudData);
+          showToast('Bine ai venit în ' + groupInfo.name + '!');
+        } else {
+          if (!docExists || !cloudData) {
+            errEl.textContent = 'Grupul „' + target.code + '” nu există. Verifică codul sau creează-l din tab-ul Creează grup.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+          if (cloudData.passHash !== passHash) {
+            errEl.textContent = 'Parolă incorectă pentru acest grup.';
+            errEl.classList.remove('hidden');
+            document.getElementById('loginPass').select();
+            return;
+          }
+          const groupInfo = {
+            docId: target.docId,
+            code: target.code,
+            name: cloudData.groupName || target.code,
+            passHash: cloudData.passHash,
+          };
+          saveSession(groupInfo, remember);
+          enterGroup(groupInfo, cloudData);
+          showToast('Bine ai venit în ' + groupInfo.name + '!');
+        }
+      } catch (err) {
+        errEl.textContent = err && err.message ? err.message : 'Eroare la autentificare.';
+        errEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🔐 Intră în grup';
+      }
+    }
+
+    async function handleCreateGroup(e) {
+      e.preventDefault();
+      const name = (document.getElementById('createGroupName').value || '').trim();
+      const slug = slugifyGroupCode(document.getElementById('createGroupCode').value || name);
+      const pass = document.getElementById('createGroupPass').value || '';
+      const withDemo = document.getElementById('createWithDemo').checked;
+      const errEl = document.getElementById('createError');
+      const btn = document.getElementById('btnCreateSubmit');
+
+      if (name.length < 2) {
+        errEl.textContent = 'Numele grupului trebuie să aibă minim 2 caractere.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      if (slug.length < 3) {
+        errEl.textContent = 'Codul grupului trebuie să aibă minim 3 litere/cifre.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      if (DEFAULT_GROUP_ALIASES.has(slug)) {
+        errEl.textContent = 'Acest cod este rezervat. Alege alt cod pentru grupul tău.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      if (pass.length < 4) {
+        errEl.textContent = 'Parola grupului trebuie să aibă minim 4 caractere.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      errEl.classList.add('hidden');
+      btn.disabled = true;
+      btn.textContent = 'Se creează grupul...';
+
+      try {
+        const firestore = ensureFirebaseDb();
+        const docId = 'group_' + slug;
+        const ref = doc(firestore, FIRESTORE_COLLECTION, docId);
+        const existing = await getDoc(ref);
+        if (existing.exists()) {
+          errEl.textContent = 'Există deja un grup cu codul „' + slug + '”. Alege alt cod.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+
+        const passHash = await sha256Hex(pass);
+        const initialPlayers = withDemo ? cloneObj(DEMO_PLAYERS) : [];
+        const initialPresent = withDemo
+          ? initialPlayers.filter(p => !p.defaultGk).slice(0, 12).map(p => p.id)
+          : [];
+
+        const initialPayload = {
+          groupName: name,
+          groupCode: slug,
+          passHash: passHash,
+          players: initialPlayers,
+          presentIds: initialPresent,
+          fixedGkIds: [],
+          matchConfig: {
+            format: 6,
+            tacticA: { def: 3, mid: 2, att: 1 },
+            tacticB: { def: 3, mid: 2, att: 1 },
+          },
+          weights: cloneObj(DEFAULT_WEIGHTS),
+          lastMatch: null,
+          createdAt: Date.now(),
+          updatedAt: Date.now(),
+        };
+
+        await setDoc(ref, initialPayload);
+
+        const groupInfo = { docId, code: slug, name, passHash };
+        saveSession(groupInfo, true);
+        enterGroup(groupInfo, initialPayload);
+        showToast('Grupul „' + name + '” a fost creat! Poți trimite link-ul prietenilor.');
+      } catch (err) {
+        errEl.textContent = 'Nu s-a putut crea grupul. Verifică conexiunea la internet.';
+        errEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '✨ Creează grupul';
+      }
+    }
+
+    function copyGroupLink() {
+      const base = (window.location.protocol === 'http:' || window.location.protocol === 'https:')
+        ? (window.location.origin + window.location.pathname)
+        : window.location.href.split('?')[0];
+      const url = base + '?grup=' + encodeURIComponent(activeGroup.code || DEFAULT_GROUP_CODE);
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url)
+          .then(() => showToast('Link-ul grupului a fost copiat! Trimite-l prietenilor.'))
+          .catch(() => fallbackCopyText(url));
+      } else {
+        fallbackCopyText(url);
+      }
+    }
+
+    function fallbackCopyText(text) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('Link-ul grupului a fost copiat!');
+      } catch (e) {
+        showToast('Link: ' + text, 'warn');
       }
     }
 
     function handleLogout() {
-      try {
-        window.localStorage.removeItem(AUTH_STORAGE_KEY);
-        window.sessionStorage.removeItem(AUTH_STORAGE_KEY);
-      } catch (e) {}
-      showLoginScreen();
+      const lastCode = activeGroup.code;
+      clearSavedSession();
+      stopFirebaseSync();
+      state.players = [];
+      state.presentIds = new Set();
+      state.fixedGkIds = new Set();
+      state.lastMatch = null;
+      state.swapSel = null;
+      memoryFallback = null;
+      showLoginScreen(lastCode);
       showToast('Te-ai deconectat.', 'warn');
     }
 
     // =====================================================================
-    // 13. INIȚIALIZARE INSTANT (ZERO ECRAN ALB) & EXPUNERE GLOBALĂ
+    // 13. INIȚIALIZARE GRUP ACTIV & SINCRONIZARE
     // =====================================================================
-    function initApp() {
+    function initApp(initialCloudData) {
+      state.players = [];
+      state.weights = cloneObj(DEFAULT_WEIGHTS);
+      state.presentIds = new Set();
+      state.fixedGkIds = new Set();
+      state.tacticA = { def: 3, mid: 2, att: 1 };
+      state.tacticB = { def: 3, mid: 2, att: 1 };
+      state.lastMatch = null;
+      state.swapSel = null;
+      memoryFallback = null;
+
       try {
-        const localData = safeLoadLocal();
-        if (localData && Array.isArray(localData.players) && localData.players.length > 0) {
-          applySerializedState(localData);
-        } else {
-          state.players = cloneObj(DEMO_PLAYERS);
-          state.weights = cloneObj(DEFAULT_WEIGHTS);
-          const nonGk = state.players.filter(p => !p.defaultGk).slice(0, 12);
-          const initPick = nonGk.length === 12 ? nonGk : state.players.slice(0, 12);
-          initPick.forEach(p => {
-            state.presentIds.add(p.id);
-            if (p.defaultGk && state.fixedGkIds.size < 2) state.fixedGkIds.add(p.id);
-          });
+        if (initialCloudData && typeof initialCloudData === 'object') {
+          applySerializedState(initialCloudData);
           safeSaveLocal(buildSerializableState());
+        } else {
+          const localData = safeLoadLocal();
+          if (localData && Array.isArray(localData.players)) {
+            applySerializedState(localData);
+          } else if (activeGroup.docId === DEFAULT_GROUP_DOC_ID) {
+            state.players = cloneObj(DEMO_PLAYERS);
+            state.weights = cloneObj(DEFAULT_WEIGHTS);
+            const nonGk = state.players.filter(p => !p.defaultGk).slice(0, 12);
+            const initPick = nonGk.length === 12 ? nonGk : state.players.slice(0, 12);
+            initPick.forEach(p => {
+              state.presentIds.add(p.id);
+              if (p.defaultGk && state.fixedGkIds.size < 2) state.fixedGkIds.add(p.id);
+            });
+          }
         }
       } catch (err) {
-        state.players = cloneObj(DEMO_PLAYERS);
         state.weights = cloneObj(DEFAULT_WEIGHTS);
-        selectFirstNInternal(12);
       }
 
       switchTab('squad');
@@ -3377,18 +3826,31 @@
 
     function bootApp() {
       initTheme();
-      if (isAuthenticated()) {
-        showAppShell();
+      const urlCode = getUrlGroupParam();
+      const saved = loadSavedSession();
+      if (saved) {
+        const urlTarget = urlCode ? resolveGroupTarget(urlCode) : null;
+        if (urlTarget && urlTarget.docId !== saved.docId) {
+          // Utilizatorul a deschis link-ul altui grup -> afișăm ecranul de login pre-completat
+          showLoginScreen(urlTarget.code);
+          return;
+        }
+        enterGroup(saved, null);
       } else {
-        showLoginScreen();
+        showLoginScreen(urlCode);
       }
     }
 
     // Expunere pe window pentru handlerele inline din HTML (necesar în <script type="module">)
     window.toggleTheme = toggleTheme;
+    window.switchAuthMode = switchAuthMode;
+    window.onCreateNameInput = onCreateNameInput;
+    window.onCreateCodeInput = onCreateCodeInput;
+    window.togglePasswordField = togglePasswordField;
     window.handleLogin = handleLogin;
+    window.handleCreateGroup = handleCreateGroup;
+    window.copyGroupLink = copyGroupLink;
     window.handleLogout = handleLogout;
-    window.toggleLoginPassword = toggleLoginPassword;
     window.switchTab = switchTab;
     window.renderSquad = renderSquad;
     window.openPlayerModal = openPlayerModal;
