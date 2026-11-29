@@ -1,0 +1,50 @@
+// =====================================================================
+// REGULI FIRESTORE (propunere) — NU sunt publicate automat.
+// Se copiază în Firebase Console > Firestore Database > Rules și se
+// testează întâi în „Rules Playground” (sau cu Firebase Emulator).
+//
+// Ce face: restrânge accesul la strictul necesar aplicației.
+// Ce NU face: aplicația nu folosește Firebase Authentication, deci regulile
+// nu pot ști „cine” scrie. Oricine știe codul unui grup poate încă să-l
+// citească și să-l modifice. Vezi secțiunea „Securitate” din README.
+// =====================================================================
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /fotbal_app/{groupId} {
+      // Un grup se citește doar după cod; lista tuturor grupurilor e interzisă
+      allow get: if true;
+      allow list: if false;
+
+      // Creare: doar cu structura așteptată
+      allow create: if validShape(request.resource.data)
+                    && request.resource.data.keys().hasAll(['groupName', 'passHash', 'players']);
+
+      // Modificare: structură validă și parola grupului nu se poate schimba din client
+      allow update: if validShape(request.resource.data)
+                    && (!('passHash' in resource.data)
+                        || request.resource.data.passHash == resource.data.passHash);
+
+      // Ștergerea unui grup nu se face din aplicație
+      allow delete: if false;
+    }
+
+    // Orice altceva e blocat
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function validShape(d) {
+      return d.keys().hasOnly([
+               'groupName', 'groupCode', 'passHash', 'players', 'presentIds',
+               'fixedGkIds', 'matchConfig', 'weights', 'lastMatch',
+               'createdAt', 'updatedAt'
+             ])
+          && d.players is list && d.players.size() <= 100
+          && (!('presentIds' in d) || (d.presentIds is list && d.presentIds.size() <= 100))
+          && (!('fixedGkIds' in d) || (d.fixedGkIds is list && d.fixedGkIds.size() <= 2))
+          && (!('groupName' in d) || (d.groupName is string && d.groupName.size() <= 80));
+    }
+  }
+}
