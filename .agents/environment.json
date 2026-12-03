@@ -1,0 +1,3 @@
+{
+  "install": "node --version && python3 --version && node -e 'const fs=require(\"fs\"),os=require(\"os\"),path=require(\"path\"),cp=require(\"child_process\"); const m=fs.readFileSync(\"index.html\",\"utf8\").match(/<script type=\"module\">([\\s\\S]*?)<\\/script>/); if(!m) process.exit(1); const f=path.join(os.tmpdir(),\"fotbal-echipe-check.mjs\"); fs.writeFileSync(f,m[1]); try{ cp.execFileSync(process.execPath,[\"--check\",f],{stdio:\"inherit\"}); } finally { fs.rmSync(f,{force:true}); }'"
+}
